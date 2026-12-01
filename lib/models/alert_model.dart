@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 class AlertModel {
   final String id;
   final String type; // 'login', 'device_link', 'permission_change', 'sos', 'geofence'
@@ -19,7 +21,6 @@ class AlertModel {
     required this.createdAt,
   });
 
-  // تحويل من Firestore DocumentSnapshot إلى AlertModel
   factory AlertModel.fromFirestore(Map<String, dynamic> data, String id) {
     return AlertModel(
       id: id,
@@ -33,7 +34,6 @@ class AlertModel {
     );
   }
 
-  // تحويل AlertModel إلى Map لعمليات الكتابة
   Map<String, dynamic> toMap() {
     return {
       'type': type,

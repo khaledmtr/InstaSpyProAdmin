@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:provider/provider.dart';
-import 'package:insta_spy_pro_pro/admin/providers/auth_provider.dart';
-import 'package:insta_spy_pro_pro/admin/routing/routes.dart';
+import 'package:insta_spy_pro_admin/providers/auth_provider.dart';
+import 'package:insta_spy_pro_admin/routing/routes.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});

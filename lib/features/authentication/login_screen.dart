@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:insta_spy_pro_pro/admin/providers/auth_provider.dart';
-import 'package:insta_spy_pro_pro/admin/routing/routes.dart';
+import 'package:insta_spy_pro_admin/providers/auth_provider.dart';
+import 'package:insta_spy_pro_admin/routing/routes.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
