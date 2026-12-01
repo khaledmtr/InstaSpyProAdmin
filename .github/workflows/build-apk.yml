@@ -55,16 +55,6 @@ for path in glob.glob("android/**/*", recursive=True):
         with open(path, "w", encoding="utf-8") as f:
             f.write(updated)
         print("Updated:", path)
-
-for target in ["android/app/build.gradle", "android/app/build.gradle.kts", "android/local.properties", "android/gradle.properties"]:
-    try:
-        with open(target, "r", encoding="utf-8") as f:
-            print("=== " + target + " ===")
-            for line in f:
-                if "sdk" in line.lower() or "minsdk" in line.lower():
-                    print(" ", line.strip())
-    except Exception:
-        pass
 '
 
       - name: Install dependencies
