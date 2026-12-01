@@ -20,7 +20,7 @@ class _RolesManagementScreenState extends State<RolesManagementScreen> {
     'view_reports',
   ];
 
-  List> _roles = [];
+  List _roles = [];
   bool _isLoading = true;
 
   @override
@@ -35,7 +35,7 @@ class _RolesManagementScreenState extends State<RolesManagementScreen> {
       final roles = await _roleRepo.getRoles();
       if (!mounted) return;
       setState(() {
-        _roles = roles;
+        _roles = (roles is List) ? roles : [];
         _isLoading = false;
       });
     } catch (_) {
@@ -44,19 +44,25 @@ class _RolesManagementScreenState extends State<RolesManagementScreen> {
     }
   }
 
-  List<String> _extractPermissions(Map<String, dynamic> role) {
-    final raw = role['permissions'];
-    if (raw is List) {
-      return raw.map((item) => item.toString()).toList();
+  List<String> _extractPermissions(dynamic role) {
+    final List<String> result = [];
+    if (role is Map) {
+      final raw = role['permissions'];
+      if (raw is Iterable) {
+        for (final item in raw) {
+          result.add(item.toString());
+        }
+      }
     }
-    return <String>[];
+    return result;
   }
 
   Future<void> _togglePermission(
-    Map<String, dynamic> role,
+    dynamic role,
     String permission,
     bool enabled,
   ) async {
+    if (role is! Map) return;
     final roleId = role['id']?.toString() ?? '';
     if (roleId.isEmpty) return;
 
@@ -95,10 +101,11 @@ class _RolesManagementScreenState extends State<RolesManagementScreen> {
                   itemCount: _roles.length,
                   itemBuilder: (context, index) {
                     final role = _roles[index];
-                    final roleName =
-                        role['name']?.toString() ??
-                        role['id']?.toString() ??
-                        'Role';
+                    final roleName = (role is Map)
+                        ? (role['name']?.toString() ??
+                            role['id']?.toString() ??
+                            'Role')
+                        : 'Role';
                     final perms = _extractPermissions(role);
 
                     return Card(

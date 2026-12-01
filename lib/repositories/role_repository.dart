@@ -3,26 +3,26 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 class RoleRepository {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  Future<List>> getRoles() async {
+  Future getRoles() async {
     try {
       final snapshot = await _firestore.collection('roles').get();
-      return snapshot.docs.map((doc) {
-        final data = doc.data();
-        return {
-          'id': doc.id,
-          ...data,
-        };
-      }).toList();
+      final List result = [];
+      for (final doc in snapshot.docs) {
+        final rawData = doc.data();
+        final Map item = {'id': doc.id};
+        rawData.forEach((key, value) {
+          item[key] = value;
+        });
+        result.add(item);
+      }
+      return result;
     } catch (e) {
       print('Error loading roles: $e');
       rethrow;
     }
   }
 
-  Future<void> updateRolePermissions(
-    String roleId,
-    List<String> permissions,
-  ) async {
+  Future updateRolePermissions(String roleId, List permissions) async {
     try {
       await _firestore.collection('roles').doc(roleId).set(
         {'permissions': permissions},
