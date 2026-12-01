@@ -3,7 +3,8 @@ import 'package:insta_spy_pro_admin/features/authentication/login_screen.d>
 import 'package:insta_spy_pro_admin/features/dashboard/dashboard_screen.da>
 import 'package:insta_spy_pro_pro/admin/features/users/users_list_screen.d>
 import 'package:insta_spy_pro_pro/admin/features/sessions/sessions_list_sc>
-import 'package:insta_spy_pro_pro/admin/features/alerts/alerts_center_screen.dart';
+import 'package:insta_spy_pro_pro/admin/features/alerts/alerts_center_scre>
+import 'package:insta_spy_pro_pro/admin/features/roles/roles_management_screen.dart';
 
 class Routes {
   static const String loginRoute = '/login';
@@ -30,6 +31,9 @@ case Routes.sessionsRoute:
 
 case Routes.alertsRoute:
   return MaterialPageRoute(builder: (_) => const AlertsCenterScreen());
+
+case Routes.rolesRoute:
+  return MaterialPageRoute(builder: (_) => const RolesManagementScreen());
 
       default:
         return MaterialPageRoute(
