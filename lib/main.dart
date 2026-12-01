@@ -1,45 +1,58 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:provider/provider.dart';
-import 'config/firebase_options.dart'; // سننشئ هذا الملف لاحقاً
 import 'routing/routes.dart';
-import 'providers/auth_provider.dart';
-import 'localization/locale_helper.dart';
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
-  // تهيئة Firebase
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
-  
-  runApp(const InstaSpyAdminApp());
+  try {
+    await Firebase.initializeApp();
+  } catch (_) {}
+  runApp(const InstaSpyProAdminApp());
 }
 
-class InstaSpyAdminApp extends StatelessWidget {
-  const InstaSpyAdminApp({super.key});
+class InstaSpyProAdminApp extends StatelessWidget {
+  const InstaSpyProAdminApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
-        // يمكن إضافة مزودي الحالة الآخرين هنا مستقبلاً
-      ],
-      child: MaterialApp(
-        title: 'InstaSpy Pro Admin',
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          primarySwatch: Colors.blue,
-          brightness: Brightness.dark, // تصميم داكن تقني
-          useMaterial3: true,
-          // سنقوم بتخصيص الألوان لاحقاً في core/theme
+    return MaterialApp(
+      title: 'InstaSpyPro Admin',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData.dark().copyWith(
+        scaffoldBackgroundColor: const Color(0xFF121212),
+        colorScheme: const ColorScheme.dark(
+          primary: Color(0xFF1A237E),
+          secondary: Color(0xFF3949AB),
         ),
-        locale: LocaleHelper.getLocale(context),
-        onGenerateRoute: Routes.generateRoute,
-        initialRoute: Routes.loginRoute,
       ),
+      locale: const Locale('en'),
+      supportedLocales: const [
+        Locale('en'),
+        Locale('ar'),
+      ],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      initialRoute: Routes.loginRoute,
+      onGenerateRoute: Routes.generateRoute,
+      builder: (context, child) {
+        final content = child ?? const SizedBox.shrink();
+        return Localizations(
+          locale: const Locale('en'),
+          delegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: content,
+          ),
+        );
+      },
     );
   }
 }
