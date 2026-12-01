@@ -35,37 +35,7 @@ jobs:
           fi
 
       - name: Set Android minSdk to 23
-        run: |
-          python3 -c '
-import glob, os, re
-
-for root, _, files in os.walk("android"):
-    for name in files:
-        path = os.path.join(root, name)
-        try:
-            with open(path, "r", encoding="utf-8") as f:
-                content = f.read()
-        except Exception:
-            continue
-
-        updated = content
-        updated = re.sub(r"(minSdk(?:Version)?\s*(?:=|\s))\s*flutter\.minSdkVersion", r"\g<1>23", updated)
-        updated = re.sub(r"(minSdk(?:Version)?\s*(?:=|\s))\s*\d+", r"\g<1>23", updated)
-        updated = re.sub(r"(flutter\.minSdkVersion\s*=)\s*\d+", r"\g<1>23", updated)
-
-        if updated != content:
-            with open(path, "w", encoding="utf-8") as f:
-                f.write(updated)
-            print("Updated:", path)
-
-for target in ["android/app/build.gradle", "android/app/build.gradle.kts", "android/local.properties", "android/gradle.properties"]:
-    if os.path.exists(target):
-        print("=== " + target + " ===")
-        with open(target, "r", encoding="utf-8") as f:
-            for line in f:
-                if any(k in line.lower() for k in ["sdk", "minsdk", "compile", "target"]):
-                    print(" ", line.strip())
-'
+        run: python3 .github/set_min_sdk.py
 
       - name: Install dependencies
         run: flutter pub get
