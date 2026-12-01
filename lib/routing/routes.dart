@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:insta_spy_pro_admin/features/authentication/login_screen.d>
 import 'package:insta_spy_pro_admin/features/dashboard/dashboard_screen.da>
 import 'package:insta_spy_pro_pro/admin/features/users/users_list_screen.d>
+import 'package:insta_spy_pro_pro/admin/features/sessions/sessions_list_screen.dart';
 
 class Routes {
   static const String loginRoute = '/login';
@@ -22,6 +23,9 @@ class Routes {
 
 case Routes.usersRoute:
   return MaterialPageRoute(builder: (_) => const UsersListScreen());
+
+case Routes.sessionsRoute:
+  return MaterialPageRoute(builder: (_) => const SessionsListScreen());
 
       default:
         return MaterialPageRoute(
