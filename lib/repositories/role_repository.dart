@@ -19,7 +19,10 @@ class RoleRepository {
     }
   }
 
-  Future<void> updateRolePermissions(String roleId, List<String> permissions) async {
+  Future<void> updateRolePermissions(
+    String roleId,
+    List<String> permissions,
+  ) async {
     try {
       await _firestore.collection('roles').doc(roleId).set(
         {'permissions': permissions},

@@ -44,6 +44,14 @@ class _RolesManagementScreenState extends State<RolesManagementScreen> {
     }
   }
 
+  List<String> _extractPermissions(Map<String, dynamic> role) {
+    final raw = role['permissions'];
+    if (raw is List) {
+      return raw.map((item) => item.toString()).toList();
+    }
+    return <String>[];
+  }
+
   Future<void> _togglePermission(
     Map<String, dynamic> role,
     String permission,
@@ -52,17 +60,16 @@ class _RolesManagementScreenState extends State<RolesManagementScreen> {
     final roleId = role['id']?.toString() ?? '';
     if (roleId.isEmpty) return;
 
-    final currentList = List<String>.from(
-      (role['permissions'] as List?)?.map((e) => e.toString()) ?? const [],
-    );
-
-    if (enabled && !currentList.contains(permission)) {
-      currentList.add(permission);
-    } else if (!enabled) {
-      currentList.remove(permission);
+    final updatedList = _extractPermissions(role);
+    if (enabled) {
+      if (!updatedList.contains(permission)) {
+        updatedList.add(permission);
+      }
+    } else {
+      updatedList.remove(permission);
     }
 
-    await _roleRepo.updateRolePermissions(roleId, currentList);
+    await _roleRepo.updateRolePermissions(roleId, updatedList);
     await _loadRoles();
   }
 
@@ -88,10 +95,11 @@ class _RolesManagementScreenState extends State<RolesManagementScreen> {
                   itemCount: _roles.length,
                   itemBuilder: (context, index) {
                     final role = _roles[index];
-                    final roleName = role['name']?.toString() ?? role['id']?.toString() ?? 'Role';
-                    final perms = List<String>.from(
-                      (role['permissions'] as List?)?.map((e) => e.toString()) ?? const [],
-                    );
+                    final roleName =
+                        role['name']?.toString() ??
+                        role['id']?.toString() ??
+                        'Role';
+                    final perms = _extractPermissions(role);
 
                     return Card(
                       color: const Color(0xFF1E1E1E),
@@ -118,7 +126,8 @@ class _RolesManagementScreenState extends State<RolesManagementScreen> {
                               style: const TextStyle(color: Colors.white),
                             ),
                             value: isEnabled,
-                            onChanged: (val) => _togglePermission(role, perm, val),
+                            onChanged: (val) =>
+                                _togglePermission(role, perm, val),
                           );
                         }).toList(),
                       ),
