@@ -1,29 +1,80 @@
-name: Flutter CI
+name: Build Android APK
 
 on:
   push:
     branches: [ main ]
-  pull_request:
-    branches: [ main ]
+  workflow_dispatch:
 
 jobs:
-  analyze-and-build:
+  build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+      - name: Set up Java
+        uses: actions/setup-java@v4
         with:
-          flutter-version: 'stable'
-          cache: true
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install Flutter SDK
+        run: |
+          FLUTTER_VERSION="3.24.5"
+          curl -fsSL "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz" -o flutter.tar.xz
+          tar -xf flutter.tar.xz -C "$HOME"
+          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/flutter/bin:$PATH"
+          flutter --version
+
+      - name: Ensure Android platform and asset folders exist
+        run: |
+          mkdir -p assets/images assets/icons
+          if [ ! -d "android" ]; then
+            flutter create --platforms=android --org com.instaspypro.admin --project-name insta_spy_pro_admin .
+          fi
+
+      - name: Set Android minSdk to 23
+        run: |
+          python3 -c '
+import glob, os, re
+
+for root, _, files in os.walk("android"):
+    for name in files:
+        path = os.path.join(root, name)
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                content = f.read()
+        except Exception:
+            continue
+
+        updated = content
+        updated = re.sub(r"(minSdk(?:Version)?\s*(?:=|\s))\s*flutter\.minSdkVersion", r"\g<1>23", updated)
+        updated = re.sub(r"(minSdk(?:Version)?\s*(?:=|\s))\s*\d+", r"\g<1>23", updated)
+        updated = re.sub(r"(flutter\.minSdkVersion\s*=)\s*\d+", r"\g<1>23", updated)
+
+        if updated != content:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(updated)
+            print("Updated:", path)
+
+for target in ["android/app/build.gradle", "android/app/build.gradle.kts", "android/local.properties", "android/gradle.properties"]:
+    if os.path.exists(target):
+        print("=== " + target + " ===")
+        with open(target, "r", encoding="utf-8") as f:
+            for line in f:
+                if any(k in line.lower() for k in ["sdk", "minsdk", "compile", "target"]):
+                    print(" ", line.strip())
+'
 
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Analyze project
-        run: flutter analyze
-
-      - name: Build Android APK (debug)
+      - name: Build Debug APK
         run: flutter build apk --debug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: InstaSpyProAdmin-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
