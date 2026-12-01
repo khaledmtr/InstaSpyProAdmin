@@ -4,6 +4,20 @@ import '../models/alert_model.dart';
 class AlertRepository {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
+  Stream<List<AlertModel>> getRecentAlertsStream({int limit = 20}) {
+    return _firestore
+        .collection('alerts')
+        .orderBy('createdAt', descending: true)
+        .limit(limit)
+        .snapshots()
+        .map((snapshot) {
+          return snapshot.docs.map((doc) {
+            final data = doc.data() as Map<String, dynamic>? ?? <String, dynamic>{};
+            return AlertModel.fromFirestore(data, doc.id);
+          }).toList();
+        });
+  }
+
   Stream<List<AlertModel>> getUnreadAlertsStream(String adminId) {
     return _firestore
         .collection('alerts')

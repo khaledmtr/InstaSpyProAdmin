@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../repositories/role_repository.dart';
-import '../../models/role_model.dart';
-import '../../models/role_model.dart' as rm;
 
 class RolesManagementScreen extends StatefulWidget {
   const RolesManagementScreen({super.key});
@@ -12,7 +10,17 @@ class RolesManagementScreen extends StatefulWidget {
 
 class _RolesManagementScreenState extends State<RolesManagementScreen> {
   final RoleRepository _roleRepo = RoleRepository();
-  Map<String, List<String>> _rolePermissions = {};
+
+  static const List<String> _availablePermissions = [
+    'view_dashboard',
+    'manage_users',
+    'manage_sessions',
+    'view_alerts',
+    'manage_roles',
+    'view_reports',
+  ];
+
+  List> _roles = [];
   bool _isLoading = true;
 
   @override
@@ -23,111 +31,100 @@ class _RolesManagementScreenState extends State<RolesManagementScreen> {
 
   Future<void> _loadRoles() async {
     setState(() => _isLoading = true);
-    
-    // تحميل الأدوار من Firestore
-    final rolesSnapshot = await _roleRepo._firestore.collection('roles').get();
-    
-    final Map<String, List<String>> tempPermissions = {};
-    for (var doc in rolesSnapshot.docs) {
-      final role = RoleModel.fromFirestore(doc.data(), doc.id);
-      tempPermissions[role.name] = role.permissions;
+    try {
+      final roles = await _roleRepo.getRoles();
+      if (!mounted) return;
+      setState(() {
+        _roles = roles;
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
     }
-
-    setState(() {
-      _rolePermissions = tempPermissions;
-      _isLoading = false;
-    });
   }
 
-  void _togglePermission(String roleName, String permission) {
-    setState(() {
-      final perms = List<String>.from(_rolePermissions[roleName] ?? []);
-      if (perms.contains(permission)) {
-        perms.remove(permission);
-      } else {
-        perms.add(permission);
-      }
-      _rolePermissions[roleName] = perms;
-    });
-  }
+  Future<void> _togglePermission(
+    Map<String, dynamic> role,
+    String permission,
+    bool enabled,
+  ) async {
+    final roleId = role['id']?.toString() ?? '';
+    if (roleId.isEmpty) return;
 
-  Future<void> _saveChanges(String roleName) async {
-    final role = await _roleRepo.getRoleByName(roleName);
-    if (role != null) {
-      await _roleRepo.updateRolePermissions(role.id, _rolePermissions[roleName] ?? []);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تم تحديث صلاحيات $roleName بنجاح')),
-      );
+    final currentList = List<String>.from(
+      (role['permissions'] as List?)?.map((e) => e.toString()) ?? const [],
+    );
+
+    if (enabled && !currentList.contains(permission)) {
+      currentList.add(permission);
+    } else if (!enabled) {
+      currentList.remove(permission);
     }
+
+    await _roleRepo.updateRolePermissions(roleId, currentList);
+    await _loadRoles();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
     return Scaffold(
       backgroundColor: const Color(0xFF121212),
       appBar: AppBar(
         backgroundColor: const Color(0xFF1A237E),
-        title: const Text('Manage Roles'),
+        title: const Text('Roles & Permissions'),
       ),
-      body: ListView.builder(
-        itemCount: _rolePermissions.keys.length,
-        itemBuilder: (context, index) {
-          final roleName = _rolePermissions.keys.elementAt(index);
-          final permissions = _rolePermissions[roleName] ?? [];
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : _roles.isEmpty
+              ? const Center(
+                  child: Text(
+                    'No roles found',
+                    style: TextStyle(color: Colors.grey),
+                  ),
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: _roles.length,
+                  itemBuilder: (context, index) {
+                    final role = _roles[index];
+                    final roleName = role['name']?.toString() ?? role['id']?.toString() ?? 'Role';
+                    final perms = List<String>.from(
+                      (role['permissions'] as List?)?.map((e) => e.toString()) ?? const [],
+                    );
 
-          return Card(
-            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            color: const Color(0xFF1E1E1E),
-            child: ExpansionTile(
-              title: Text(
-                roleName.toUpperCase(),
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-              ),
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Available Permissions:',
-                        style: TextStyle(color: Colors.grey),
-                      ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: rm.PermissionConstants.values.map((perm) {
-                          final isSelected = permissions.contains(perm);
-                          return FilterChip(
-                            label: Text(perm),
-                            selected: isSelected,
-                            onSelected: (_) => _togglePermission(roleName, perm),
-                            backgroundColor: const Color(0xFF1E1E1E),
-                            selectedColor: const Color(0xFF1A237E),
-                            labelStyle: TextStyle(
-                              color: isSelected ? Colors.white : Colors.grey,
+                    return Card(
+                      color: const Color(0xFF1E1E1E),
+                      margin: const EdgeInsets.only(bottom: 12),
+                      child: ExpansionTile(
+                        collapsedIconColor: Colors.white70,
+                        iconColor: Colors.white,
+                        title: Text(
+                          roleName,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        subtitle: Text(
+                          '${perms.length} permissions',
+                          style: const TextStyle(color: Colors.grey),
+                        ),
+                        children: _availablePermissions.map((perm) {
+                          final isEnabled = perms.contains(perm);
+                          return SwitchListTile(
+                            title: Text(
+                              perm,
+                              style: const TextStyle(color: Colors.white),
                             ),
+                            value: isEnabled,
+                            onChanged: (val) => _togglePermission(role, perm, val),
                           );
                         }).toList(),
                       ),
-                      const SizedBox(height: 16),
-                      ElevatedButton(
-                        onPressed: () => _saveChanges(roleName),
-                        child: const Text('Save Changes'),
-                      ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
-              ],
-            ),
-          );
-        },
-      ),
     );
   }
 }

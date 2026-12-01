@@ -1,52 +1,58 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 class SessionModel {
   final String id;
-  final String deviceId;
   final String userId;
-  final String type; // 'screen', 'camera', 'mic', 'location'
+  final String deviceId;
+  final String type;
   final DateTime startTime;
-  final int duration; // بالثواني
-  final bool isActive;
+  final int duration;
   final bool userConsent;
-  final String adminId;
+  final bool isActive;
 
   SessionModel({
     required this.id,
-    required this.deviceId,
     required this.userId,
+    required this.deviceId,
     required this.type,
     required this.startTime,
     required this.duration,
-    required this.isActive,
     required this.userConsent,
-    required this.adminId,
+    this.isActive = true,
   });
 
-  // تحويل من Firestore DocumentSnapshot إلى SessionModel
   factory SessionModel.fromFirestore(Map<String, dynamic> data, String id) {
+    final rawStart = data['startTime'];
+    DateTime parsedStart;
+    if (rawStart is Timestamp) {
+      parsedStart = rawStart.toDate();
+    } else if (rawStart is DateTime) {
+      parsedStart = rawStart;
+    } else {
+      parsedStart = DateTime.now();
+    }
+
     return SessionModel(
       id: id,
-      deviceId: data['deviceId'] ?? '',
-      userId: data['userId'] ?? '',
-      type: data['type'] ?? '',
-      startTime: (data['startTime'] as dynamic)?.toDate() ?? DateTime.now(),
-      duration: data['duration'] ?? 0,
-      isActive: data['isActive'] ?? false,
-      userConsent: data['userConsent'] ?? false,
-      adminId: data['adminId'] ?? '',
+      userId: data['userId']?.toString() ?? '',
+      deviceId: data['deviceId']?.toString() ?? '',
+      type: data['type']?.toString() ?? 'screen',
+      startTime: parsedStart,
+      duration: (data['duration'] as num?)?.toInt() ?? 0,
+      userConsent: data['userConsent'] as bool? ?? false,
+      isActive: data['isActive'] as bool? ?? true,
     );
   }
 
-  // تحويل SessionModel إلى Map لعمليات الكتابة
   Map<String, dynamic> toMap() {
     return {
-      'deviceId': deviceId,
       'userId': userId,
+      'deviceId': deviceId,
       'type': type,
       'startTime': FieldValue.serverTimestamp(),
       'duration': duration,
-      'isActive': isActive,
       'userConsent': userConsent,
-      'adminId': adminId,
+      'isActive': isActive,
     };
   }
 }

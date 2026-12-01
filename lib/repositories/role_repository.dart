@@ -1,46 +1,32 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import '../models/role_model.dart';
 
 class RoleRepository {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  // الحصول على جميع الأدوار النشطة
-  Stream<List<RoleModel>> getActiveRolesStream() {
-    return _firestore.collection('roles')
-        .where('isActive', isEqualTo: true)
-        .snapshots()
-        .map((snapshot) {
-      return snapshot.docs.map((doc) {
-        return RoleModel.fromFirestore(doc.data(), doc.id);
-      }).toList();
-    });
-  }
-
-  // الحصول على دور معين حسب الاسم
-  Future<RoleModel?> getRoleByName(String roleName) async {
+  Future<List>> getRoles() async {
     try {
-      final snapshot = await _firestore.collection('roles')
-          .where('name', isEqualTo: roleName)
-          .limit(1)
-          .get();
-      
-      if (snapshot.docs.isEmpty) return null;
-      
-      return RoleModel.fromFirestore(snapshot.docs.first.data(), snapshot.docs.first.id);
+      final snapshot = await _firestore.collection('roles').get();
+      return snapshot.docs.map((doc) {
+        final data = doc.data();
+        return {
+          'id': doc.id,
+          ...data,
+        };
+      }).toList();
     } catch (e) {
-      print('Error fetching role: $e');
-      return null;
+      print('Error loading roles: $e');
+      rethrow;
     }
   }
 
-  // تحديث صلاحيات دور معين
   Future<void> updateRolePermissions(String roleId, List<String> permissions) async {
     try {
-      await _firestore.collection('roles').doc(roleId).update({
-        'permissions': permissions,
-      });
+      await _firestore.collection('roles').doc(roleId).set(
+        {'permissions': permissions},
+        SetOptions(merge: true),
+      );
     } catch (e) {
-      print('Error updating role permissions: $e');
+      print('Error updating permissions: $e');
       rethrow;
     }
   }
